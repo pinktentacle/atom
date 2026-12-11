@@ -23,6 +23,16 @@ engine.name = "Atom"
 
 local H = include("lib/hydrogen")
 local C = include("lib/cascade")
+local Splash = include("lib/splash")
+local splash_t0 = nil      -- the opening plays until splash_t0 + Splash.DUR, or a key
+
+local function splashing()
+  return splash_t0 ~= nil and util.time() < splash_t0 + Splash.DUR
+end
+local function skip_splash()
+  if splashing() then splash_t0 = nil; return true end
+  return false
+end
 
 local DATA = _path.data .. "atom/"
 local g = grid.connect()
@@ -895,6 +905,11 @@ function redraw()
     screen.update()
     return
   end
+  if splashing() then
+    Splash.draw(now - splash_t0)
+    screen.update()
+    return
+  end
   draw_orbital(now)
   draw_ladder(now)
   draw_plate()
@@ -916,6 +931,19 @@ local function grid_redraw()
   local now = util.time()
   local top = nmax()
   g:all(0)
+  if splashing() then
+    -- the opening: an electron streaking down each row, fading out with it
+    local t = now - splash_t0
+    local f = util.clamp(Splash.DUR - t, 0, 1)
+    for i = 1, NA do
+      local head = 14 - 13 * (((t + i * 0.29) / 1.2) % 1)
+      for c = math.max(1, math.floor(head)), 16 do
+        g:led(c, i, math.floor(7 * math.exp(-math.max(0, c - head) / 1.5) * f))
+      end
+    end
+    g:refresh()
+    return
+  end
   for i = 1, NA do
     local a = atoms[i]
     local h = heat[i]
@@ -945,6 +973,7 @@ local function grid_redraw()
 end
 
 local function grid_key(x, y, z)
+  if z == 1 and skip_splash() then return end
   if z ~= 1 or y < 1 or y > NA then return end
   local vel = params:get("grid_vel")
   if x == 16 then
@@ -972,6 +1001,7 @@ end
 -- controls
 
 function enc(n, d)
+  if skip_splash() then return end
   if n == 1 then
     params:delta("temp", d)
     say(fmt_num(params:get("temp")) .. " K")
@@ -994,6 +1024,7 @@ function key(n, z)
     k1 = z == 1
     return
   end
+  if z == 1 and skip_splash() then return end
   if z == 0 then return end
   if n == 2 then
     if k1 then fire(next_free(), 16, 1)
@@ -1082,7 +1113,8 @@ local function tick()
     for c = 1, 16 do h[c] = h[c] * cool end
   end
   grid_redraw()
-  if frame % 2 == 0 then redraw() end
+  -- the opening is drawn every frame, to move smoothly
+  if frame % 2 == 0 or splashing() then redraw() end
 end
 
 local function ui_loop()
@@ -1115,11 +1147,13 @@ function init()
   m_in.event = midi_event
   g.key = grid_key
   last_t = util.time()
+  -- the opening starts once hydrogen is built, so it plays whole
+  splash_t0 = util.time()
   ready = true
   clock.run(dispatcher)
   clock.run(lamp_loop)
   clock.run(ui_loop)
-  say("hydrogen", 2)
+  say("hydrogen", Splash.DUR + 2)
 end
 
 function cleanup()
