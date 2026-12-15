@@ -36,7 +36,7 @@ on which every line emitted leaves its mark.
 |---|---|
 | grid | each row is an atom; column n fires the photon that takes it from 1s to np |
 | grid, column 1 | two photons at once take it from 1s to the metastable 2s |
-| grid, column 16 | a photon above the limit: the electron is set free |
+| grid, last column | a photon above the limit: the electron is set free |
 | K2 | a photon for the next atom at rest (to the level last chosen) |
 | K1 + K2 | ionise the next atom |
 | K3 | the lamp, on or off |
@@ -54,8 +54,11 @@ goes to the next atom at rest; velocity is loudness.
 
 **The grid** shows each atom's electron as the bright cell on its row, at
 its level; when it falls it streaks left down the row and leaves a fading
-trail. Column 1 glows faintly for an atom at rest, column 16 blinks while
-its electron is free; levels a field has ionised go dark.
+trail. Column 1 glows faintly for an atom at rest, the last column blinks
+while its electron is free; levels a field has ionised go dark. On a 64 the
+columns are the levels 1 to 7 and the limit: an electron higher than 7 shows
+on the seventh, and MIDI or K2 still reach those levels. On a 256 each atom
+has two rows, and the lower one plays it softer.
 
 **The screen.** On the left the orbital, |psi|^2 for the state (n, l, m)
 the atom is in, cut through the fields' axis (vertical); its size in bohr

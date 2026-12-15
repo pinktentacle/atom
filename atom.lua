@@ -4,7 +4,8 @@
 -- grid: each row an atom;
 --   column n: the photon
 --   1s -> np (1: two photons
---   1s -> 2s), 16 ionises
+--   1s -> 2s), the last
+--   ionises
 -- K2 a photon, next atom
 -- K1+K2 ionise one
 -- K3 the lamp on / off
@@ -36,6 +37,11 @@ end
 
 local DATA = _path.data .. "atom/"
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local m_in
 
 local NA = 8                -- atoms on the grid
@@ -923,22 +929,29 @@ function redraw()
 end
 
 -- ------------------------------------------------------------------------
--- the grid: each row an atom, columns the levels n = 1..15, 16 ionises.
--- The electron is the bright cell; when it falls it streaks down the row.
+-- the grid: each row an atom, columns the levels n = 1..15, the last one
+-- ionises. The electron is the bright cell; when it falls it streaks down the
+-- row. Eight columns: the seventh is level 7 and all those above. Sixteen
+-- rows: two to an atom, the lower one plays softer.
 
 local function grid_redraw()
   if not g or not g.device then return end
   local now = util.time()
   local top = nmax()
+  local cols, rows = grid_size()
+  local h = math.max(1, rows // NA)
+  local function led(c, i, l)
+    for y = (i - 1) * h + 1, i * h do g:led(c, y, l) end
+  end
   g:all(0)
   if splashing() then
     -- the opening: an electron streaking down each row, fading out with it
     local t = now - splash_t0
     local f = util.clamp(Splash.DUR - t, 0, 1)
     for i = 1, NA do
-      local head = 14 - 13 * (((t + i * 0.29) / 1.2) % 1)
-      for c = math.max(1, math.floor(head)), 16 do
-        g:led(c, i, math.floor(7 * math.exp(-math.max(0, c - head) / 1.5) * f))
+      local head = cols - 2 - (cols - 3) * (((t + i * 0.29) / 1.2) % 1)
+      for c = math.max(1, math.floor(head)), cols do
+        led(c, i, math.floor(7 * math.exp(-math.max(0, c - head) / 1.5) * f))
       end
     end
     g:refresh()
@@ -946,18 +959,20 @@ local function grid_redraw()
   end
   for i = 1, NA do
     local a = atoms[i]
-    local h = heat[i]
-    for c = 1, 16 do
+    local trail = heat[i]
+    for c = 1, cols do
       local l = 0
       if c <= top and c < nion then l = 1 end
-      if c == 16 then l = 2 end
-      if h[c] > 0.5 then l = math.max(l, math.floor(h[c] + 0.5)) end
-      g:led(c, i, l)
+      if c == cols then l = 2 end
+      local w = trail[(c == cols) and 16 or c]
+      if c == cols - 1 then for n = c + 1, 15 do w = math.max(w, trail[n]) end end
+      if w > 0.5 then l = math.max(l, math.floor(w + 0.5)) end
+      led(c, i, l)
     end
     if a.state == "free" then
-      g:led(16, i, (math.floor(now * 6) % 2 == 0) and 15 or 8)
+      led(cols, i, (math.floor(now * 6) % 2 == 0) and 15 or 8)
     elseif a.state == "ground" then
-      g:led(1, i, 4)
+      led(1, i, 4)
     else
       local c = a.n
       local age = now - (a.t_jump or 0)
@@ -966,7 +981,7 @@ local function grid_redraw()
       end
       local lv = 15
       if a.state == "meta" then lv = 8 + math.floor(3.5 + 3.5 * math.sin(now * 3 + i)) end
-      g:led(util.clamp(c, 1, 16), i, lv)
+      led(util.clamp(c, 1, (cols < 16) and cols - 1 or 16), i, lv)
     end
   end
   g:refresh()
@@ -974,13 +989,17 @@ end
 
 local function grid_key(x, y, z)
   if z == 1 and skip_splash() then return end
-  if z ~= 1 or y < 1 or y > NA then return end
-  local vel = params:get("grid_vel")
-  if x == 16 then
-    fire(y, 16, vel)
+  if z ~= 1 then return end
+  local cols, rows = grid_size()
+  local h = math.max(1, rows // NA)
+  local i = (y - 1) // h + 1
+  if i > NA then return end
+  local vel = params:get("grid_vel") * (((y - 1) % h == 0) and 1 or 0.5)
+  if x == cols then
+    fire(i, 16, vel)
   elseif x <= nmax() then
     params:set("k2n", x)
-    fire(y, x, vel)
+    fire(i, x, vel)
   end
 end
 
