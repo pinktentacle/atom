@@ -579,7 +579,7 @@ local function line_label(ev, x, y)
   else s = n1 .. "-" .. n2 end
   screen.move(x, y)
   screen.text(s)
-  if gi then greek(gi, x + #s * 4 + 1, y - 4) end
+  if gi then greek(gi, x + screen.text_extents(s) + 2, y - 4) end
 end
 
 local function draw_orbital(now)
@@ -598,6 +598,7 @@ local function draw_orbital(now)
   local use_lamp = lamp and la and (now - focus_t > 3)
   local st = use_lamp and la or a
   local label, life
+  local aw = 0
   if st.state == "free" then
     draw_image(free_frame(math.floor(now * 10) % 8), 4, 0, 0)
     label = "e- free"
@@ -613,7 +614,8 @@ local function draw_orbital(now)
     -- corner is its dimmest part, and text straight on it could not be read
     local a0 = math.floor(o.L * 2 + 0.5) .. "a0"
     screen.level(0)
-    screen.rect(0, 41, screen.text_extents(a0) + 1, 7)
+    aw = screen.text_extents(a0)
+    screen.rect(0, 41, aw + 1, 7)
     screen.fill()
     screen.level(3)
     screen.move(0, 47)
@@ -625,11 +627,12 @@ local function draw_orbital(now)
   -- the lifetime on the frame's row, on a dark ground like the size: on
   -- the name's row it ran into the ladder's "Ly"
   local lw = screen.text_extents(life)
+  local right = math.max(48, aw + lw + 3)
   screen.level(0)
-  screen.rect(48 - lw - 1, 41, lw + 1, 7)
+  screen.rect(right - lw - 1, 41, lw + 1, 7)
   screen.fill()
   screen.level(4)
-  screen.move(48, 47)
+  screen.move(right, 47)
   screen.text_right(life)
   if use_lamp then
     screen.level(3)
@@ -884,8 +887,8 @@ end
 
 local function draw_msg(now)
   if not msg or now > msg_until then return end
-  local w = #msg * 4 + 4
-  local x = math.max(50, 127 - w)
+  local w = screen.text_extents(msg) + 6
+  local x = math.max(0, 127 - w)
   screen.level(0)
   screen.rect(x, 5, w, 10)
   screen.fill()
@@ -1034,7 +1037,7 @@ function enc(n, d)
     params:delta("bfield", d)
     local b = bfield_t()
     if b <= 0 then say("no magnetic field")
-    else say("B " .. fmt_num(b) .. " T  " .. fmt_num(zeeman_hz()) .. " Hz") end
+    else say("B " .. fmt_num(b) .. " T " .. fmt_num(zeeman_hz()) .. " Hz") end
   end
 end
 
