@@ -1,5 +1,7 @@
 # atom
 
+![the opening](screenshots/opening.png)
+
 Eight hydrogen atoms on the grid. Press a key and a photon lifts an
 atom's electron from the ground state to a higher level; then it comes
 back down the real levels of hydrogen, one jump at a time, and every jump
@@ -19,9 +21,6 @@ The screen draws the same physics: the orbital of the atom you last heard
 (its probability density, from the same wavefunctions), the ladder of
 levels with the eight electrons falling down it, and a spectrograph plate
 on which every line emitted leaves its mark.
-
-![eight electrons coming down the levels of hydrogen; the orbital is the metastable 2s, which waits 122 ms for its two photons](screenshots/cascade.png)
-![the lamp lit in an electric and a magnetic field: every level splits, the Zeeman steps on the left of the ladder, the Stark map on the right; the orbital is 3p, m = -1](screenshots/lamp.png)
 
 ## Install
 
@@ -75,6 +74,10 @@ saddle-point curve. At the bottom the plate: frequency on a log scale,
 from the lines between high levels at the left to the Lyman lines and the
 Lyman limit at the right, the series limits marked above it; it fogs over
 in about a minute.
+
+Here eight electrons are falling at once. The orbital on the left is the 2s state, which waits 122 ms before it jumps.
+
+![eight electrons coming down the levels of hydrogen; the orbital is the metastable 2s, which waits 122 ms for its two photons](screenshots/cascade.png)
 
 ## How it plays
 
@@ -181,6 +184,10 @@ the ultraviolet, Lyman alpha and the two-photon light; what comes out is
 the chord a spectroscope shows: H alpha about 60% of the lines, H beta
 14%, Paschen alpha 6%, H gamma 5%, and the rest, each photon from its own
 atom with its own Doppler shift, and a faint recombination continuum.
+
+Here the lamp is lit with an electric and a magnetic field on, and the word lamp stands where a line's name would be. Every level of the ladder is split: the Zeeman steps are on its left, the Stark map on its right. The orbital is 3p, m = -1.
+
+![the lamp lit in an electric and a magnetic field: every level splits, the Zeeman steps on the left of the ladder, the Stark map on the right; the orbital is 3p, m = -1](screenshots/lamp.png)
 
 ## Parameters
 
